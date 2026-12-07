@@ -1,0 +1,6 @@
+[
+  { "name": "1-curved-power-shot.jpg", "query": "?shot=powershot" },
+  { "name": "2-tactical-passing-pitch.jpg", "query": "?shot=broadcast" },
+  { "name": "3-goal-net-celebration.jpg", "query": "?shot=goal" },
+  { "name": "4-fulltime-summary.jpg", "query": "?shot=fulltime" }
+]
