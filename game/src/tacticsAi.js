@@ -194,7 +194,7 @@ export function updateTeamTacticsAi({
     const attackDir = isHome ? homeAttackDir : -homeAttackDir;
     const mates = isHome ? homePlayers : awayPlayers;
     const opps = isHome ? awayPlayers : homePlayers;
-    const form = FORMATIONS[isHome ? homeFormationId : awayFormationId] ?? FORMATIONS.diamond;
+    const form = FORMATIONS[isHome ? homeFormationId : awayFormationId] ?? FORMATIONS.control;
     const mentality = isHome ? homeMentality : MENTALITIES.balanced;
 
     if (p.isKeeper) {
@@ -234,7 +234,7 @@ export function updateTeamTacticsAi({
           const aimY = WORLD.centerY + cornerSign * rng.range(16, WORLD.goalHalfH - 14) + (rng.next() - 0.5) * aimSpread;
           const power = clamp((distGoal / 390) * 0.48 + rng.range(0.28, 0.44), 0.42, 0.82) * diff.aiShotPower;
           const curl = -cornerSign * attackDir * rng.range(0.2, 0.72);
-          const shot = kickPowerShot(p, ball, oppGoalX - p.x, aimY - p.y, power, curl, rng, match);
+          const shot = kickPowerShot(p, ball, oppGoalX - p.x, aimY - p.y, power, curl, rng, match, opps, attackDir);
           events.push({ type: 'shot', ...shot, team: p.team, player: p });
           continue;
         }

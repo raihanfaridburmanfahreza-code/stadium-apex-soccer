@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>STADIUM APEX · Broadcast 6v6 Football</title>
+  <title>STADIUM APEX · 2.5D Broadcast 7v7 Football</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23f8fafc' stroke='%230b1220' stroke-width='3'/%3E%3Cpolygon points='16,7 22,12 20,20 12,20 10,12' fill='%230b1220'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main id="app-stage" class="stage" aria-label="Stadium Apex Soccer Game">
-    <canvas id="pitch-canvas" width="1280" height="800" tabindex="0" aria-label="Live soccer match canvas"></canvas>
+  <main id="app-stage" class="stage" aria-label="Stadium Apex 2.5D Soccer Game">
+    <canvas id="pitch-canvas" width="1280" height="800" tabindex="0" aria-label="Live 2.5D soccer match canvas"></canvas>
 
-    <!-- Broadcast TV Top-Left Scorebug -->
+    <!-- Broadcast TV Top-Left Scorebug with Live xG -->
     <header id="scorebug" class="scorebug" aria-live="polite">
       <div class="bug-brand" id="bug-competition">APEX LIVE</div>
       <div class="bug-team bug-home" id="bug-home">
@@ -29,39 +29,55 @@
         <span class="bug-half" id="bug-half">1ST</span>
         <span class="bug-time" id="bug-time">00:00</span>
       </div>
+      <div class="bug-xg" id="bug-xg" title="Live Expected Goals (xG)">
+        <span class="xg-label">xG</span>
+        <span id="bug-xg-val">0.00-0.00</span>
+      </div>
       <div class="bug-tactic" id="bug-tactic" title="Active Team Mentality (keys 1 / 2 / 3)">BAL</div>
     </header>
+
+    <!-- Top-Center Live TV Broadcast Commentary Ticker -->
+    <aside id="commentary-ticker" class="commentary-ticker" role="status" aria-live="polite">
+      <span class="ticker-tag" id="ticker-tag">LIVE</span>
+      <span class="ticker-text" id="ticker-text">Under the floodlights, SOLARIS FC vs FJORD UNITED is underway!</span>
+    </aside>
 
     <!-- Top-Right Live Match Toolbar -->
     <nav id="hud-toolbar" class="hud-toolbar" aria-label="Match controls">
       <div class="tactic-group" role="group" aria-label="Team mentality">
-        <button type="button" class="tool-btn" data-mentality="defensive" id="btn-tac-def" title="Defensive shape (Key 1)">DEF</button>
-        <button type="button" class="tool-btn is-active" data-mentality="balanced" id="btn-tac-bal" title="Balanced shape (Key 2)">BAL</button>
-        <button type="button" class="tool-btn" data-mentality="press" id="btn-tac-prs" title="High press (Key 3)">PRS</button>
+        <button type="button" class="tool-btn" data-mentality="defensive" id="btn-tac-def" aria-pressed="false">DEF</button>
+        <button type="button" class="tool-btn is-active" data-mentality="balanced" id="btn-tac-bal" aria-pressed="true">BAL</button>
+        <button type="button" class="tool-btn" data-mentality="press" id="btn-tac-prs" aria-pressed="false">PRS</button>
       </div>
-      <button type="button" class="tool-btn" id="btn-camera" title="Toggle camera angle (Key V)">FULL</button>
-      <button type="button" class="tool-btn" id="btn-sound" title="Toggle match audio (Key M)">SFX ON</button>
-      <button type="button" class="tool-btn" id="btn-pause" title="Pause match (Key Esc)">MENU</button>
+      <button type="button" class="tool-btn" id="btn-camera" title="Camera view (V)">FULL</button>
+      <button type="button" class="tool-btn" id="btn-sound" title="Toggle audio (M)">SFX</button>
+      <button type="button" class="tool-btn" id="btn-pause" title="Pause menu (Esc)">MENU</button>
     </nav>
 
-    <!-- Dynamic Status Pill (Throw-in / Corner / Goal Kick / Press / Added Time) -->
-    <div id="event-pill" class="event-pill hidden" role="status" aria-live="polite">
-      <span class="event-dot" id="event-pill-dot"></span>
-      <span id="event-pill-text">KICK OFF</span>
-    </div>
+    <!-- Penalty Shootout Live Pip Board -->
+    <section id="penalty-hud" class="penalty-hud hidden" aria-live="polite">
+      <div class="pen-row">
+        <span class="pen-code" id="pen-home-code">SOL</span>
+        <div class="pen-pips" id="pen-home-pips"></div>
+        <span class="pen-score" id="pen-score">0 - 0</span>
+        <div class="pen-pips" id="pen-away-pips"></div>
+        <span class="pen-code" id="pen-away-code">FJD</span>
+      </div>
+      <div class="pen-prompt" id="pen-prompt">AIM TARGET &amp; HOLD LMB / J TO SHOOT</div>
+    </section>
 
     <!-- Broadcast Goal Lower-Third Graphic -->
     <section id="goal-banner" class="goal-banner hidden" aria-live="assertive">
       <div class="goal-accent" id="goal-banner-accent"></div>
       <div class="goal-badge">GOAL!</div>
       <div class="goal-meta">
-        <div class="goal-title" id="goal-banner-scorer">#9 MARCO VELA</div>
-        <div class="goal-sub" id="goal-banner-detail">SOLARIS FC · 34' · 104 KM/H CURLED STRIKE</div>
+        <div class="goal-title" id="goal-banner-scorer">#9 M. VELA</div>
+        <div class="goal-sub" id="goal-banner-detail">SOLARIS FC · 79' · 114 KM/H · 0.26 xG CURLED STRIKE</div>
       </div>
-      <div class="goal-scoreline" id="goal-banner-score">1 - 0</div>
+      <div class="goal-scoreline" id="goal-banner-score">2 - 1</div>
     </section>
 
-    <!-- Bottom Active Player + Controls Ribbon (flanking canvas minimap) -->
+    <!-- Bottom Symmetric HUD Flanking Centered 2D Tactical Radar -->
     <footer id="bottom-hud" class="bottom-hud">
       <div class="player-card" id="active-player-card">
         <div class="player-num" id="hud-player-num">9</div>
@@ -97,7 +113,7 @@
       </div>
     </footer>
 
-    <!-- Pre-Match Broadcast Overlay (transparent top/bottom over live animated stadium) -->
+    <!-- Pre-Match Broadcast Setup Overlay (over live 2.5D animated floodlit stadium) -->
     <section id="title-overlay" class="overlay title-overlay" aria-label="Match setup">
       <div class="title-panel">
         <div class="title-header">
@@ -105,35 +121,42 @@
             <div class="crest-mark" aria-hidden="true">SA</div>
             <div>
               <h1 class="game-title">STADIUM APEX</h1>
-              <p class="game-subtitle">FLOODLIT 6V6 BROADCAST FOOTBALL</p>
+              <p class="game-subtitle">2.5D FLOODLIT 7V7 BROADCAST FOOTBALL</p>
             </div>
           </div>
           <div class="mode-tabs" role="tablist" aria-label="Competition mode">
             <button type="button" class="seg-btn is-active" data-mode="arcade" role="tab" aria-selected="true">90s Arcade</button>
             <button type="button" class="seg-btn" data-mode="pro" role="tab" aria-selected="false">3:00 Pro</button>
             <button type="button" class="seg-btn" data-mode="cup" role="tab" aria-selected="false">Apex Cup</button>
+            <button type="button" class="seg-btn" data-mode="penalties" role="tab" aria-selected="false">Penalties</button>
           </div>
         </div>
 
         <div class="setup-grid">
           <div class="setup-col">
-            <div class="setup-label">YOUR CLUB</div>
+            <div class="setup-label">YOUR CLUB (8 CLUBS)</div>
             <div id="home-club-list" class="club-grid" role="radiogroup" aria-label="Select home club"></div>
           </div>
           <div class="setup-col setup-center">
-            <div class="setup-label">FORMATION</div>
+            <div class="setup-label">7V7 FORMATION</div>
             <div id="formation-list" class="pill-grid" role="radiogroup" aria-label="Select formation"></div>
+            <div class="setup-label mt-sm">STADIUM ATMOSPHERE</div>
+            <div id="atmosphere-list" class="pill-grid cols-3" role="radiogroup" aria-label="Select atmosphere">
+              <button type="button" class="pick-btn is-active" data-atm="night" aria-pressed="true">Night</button>
+              <button type="button" class="pick-btn" data-atm="sunset" aria-pressed="false">Sunset</button>
+              <button type="button" class="pick-btn" data-atm="rain" aria-pressed="false">Storm</button>
+            </div>
             <div class="setup-label mt-sm">AI LEVEL</div>
             <div id="difficulty-list" class="pill-grid cols-3" role="radiogroup" aria-label="Select AI difficulty">
-              <button type="button" class="pick-btn" data-diff="club">Club</button>
-              <button type="button" class="pick-btn is-active" data-diff="pro">Pro</button>
-              <button type="button" class="pick-btn" data-diff="elite">Elite</button>
+              <button type="button" class="pick-btn" data-diff="club" aria-pressed="false">Club</button>
+              <button type="button" class="pick-btn is-active" data-diff="pro" aria-pressed="true">Pro</button>
+              <button type="button" class="pick-btn" data-diff="elite" aria-pressed="false">Elite</button>
             </div>
             <button type="button" id="btn-kickoff" class="cta-kickoff">KICK OFF MATCH</button>
-            <p class="setup-note">Shape passing moves, manage stamina, curve rising shots with mouse or keyboard.</p>
+            <p class="setup-note">Shape passing triangles, manage stamina, curve rising 3D shots with live xG &amp; commentary.</p>
           </div>
           <div class="setup-col">
-            <div class="setup-label">OPPONENT</div>
+            <div class="setup-label">OPPONENT (8 CLUBS)</div>
             <div id="away-club-list" class="club-grid" role="radiogroup" aria-label="Select opponent club"></div>
           </div>
         </div>
@@ -150,7 +173,7 @@
           <div class="report-team right" id="ht-away-name">FJORD UNITED</div>
         </div>
         <div id="ht-stats" class="stat-bars"></div>
-        <div class="report-actions">
+        <div class="report-actions mt-md">
           <button type="button" id="btn-second-half" class="cta-kickoff">START 2ND HALF</button>
         </div>
       </div>
@@ -162,72 +185,77 @@
         <div class="report-kicker">MATCH PAUSED</div>
         <h2 class="pause-heading" id="pause-matchup">SOLARIS FC vs FJORD UNITED</h2>
         <div class="pause-keys">
-          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd><span>Move player &amp; aim shots</span></div>
-          <div><kbd>SHIFT</kbd><span>Sprint (drains stamina arc)</span></div>
-          <div><kbd>SPACE</kbd> / <kbd>Right Click</kbd><span>Ground pass / Slide or poke tackle</span></div>
-          <div><kbd>E</kbd><span>Lofted through-ball (plus give-and-go run)</span></div>
-          <div><kbd>HOLD LMB</kbd> / <kbd>J</kbd><span>Charge rising shot (steer perpendicular to curl)</span></div>
-          <div><kbd>C</kbd><span>Secondary teammate tactical press</span></div>
+          <div><kbd>WASD</kbd> / <kbd>Arrows</kbd><span>Move athlete &amp; steer curl</span></div>
+          <div><kbd>SHIFT</kbd><span>Sprint (drains stamina bar)</span></div>
+          <div><kbd>SPACE</kbd> / <kbd>RMB</kbd><span>Ground pass / Slide tackle</span></div>
+          <div><kbd>E</kbd><span>Lofted through-ball + forward run</span></div>
+          <div><kbd>HOLD LMB</kbd> / <kbd>J</kbd><span>Charge rising curved shot</span></div>
+          <div><kbd>C</kbd><span>Secondary teammate high press</span></div>
           <div><kbd>Q</kbd> / <kbd>TAB</kbd><span>Switch active defender</span></div>
-          <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd><span>Mentality: Defensive / Balanced / High Press</span></div>
+          <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd><span>DEF / BAL / PRS mentality</span></div>
         </div>
         <div class="report-actions">
-          <button type="button" id="btn-resume" class="cta-kickoff">RESUME MATCH</button>
+          <button type="button" id="btn-resume" class="cta-kickoff">RESUME</button>
           <button type="button" id="btn-restart" class="btn-secondary">RESTART</button>
           <button type="button" id="btn-to-title" class="btn-secondary">TEAM SELECT</button>
         </div>
       </div>
     </section>
 
-    <!-- Full-Time Broadcast Studio Match Summary -->
+    <!-- Full-Time Deluxe Broadcast Studio Match Summary -->
     <section id="fulltime-overlay" class="overlay modal-overlay hidden" aria-label="Full-time match summary">
       <div class="report-card report-fulltime">
         <div class="ft-top-bar">
           <span class="report-kicker" id="ft-kicker">FULL TIME · FINAL WHISTLE</span>
-          <span class="ft-verdict-badge" id="ft-verdict">VICTORY</span>
+          <span class="ft-verdict-badge" id="ft-verdict">SOL VICTORY</span>
         </div>
 
         <div class="ft-scoreboard">
           <div class="ft-club ft-home">
-            <div class="ft-crest" id="ft-home-crest">SOL</div>
+            <div class="ft-crest" id="ft-home-crest"></div>
             <div>
               <div class="ft-club-name" id="ft-home-name">SOLARIS FC</div>
-              <div class="ft-club-sub" id="ft-home-form">2-2-1 DIAMOND</div>
+              <div class="ft-club-sub" id="ft-home-form">2-3-1 CONTROL · xG 2.18</div>
             </div>
           </div>
-          <div class="ft-big-score" id="ft-score">2 - 1</div>
+          <div class="ft-score-col">
+            <div class="ft-big-score" id="ft-score">3 - 1</div>
+            <div class="ft-pen-note hidden" id="ft-pen-note">PENS 5 - 4</div>
+          </div>
           <div class="ft-club ft-away">
             <div class="right">
               <div class="ft-club-name" id="ft-away-name">FJORD UNITED</div>
-              <div class="ft-club-sub" id="ft-away-form">AI · PRO</div>
+              <div class="ft-club-sub" id="ft-away-form">xG 1.04 · AI PRO</div>
             </div>
-            <div class="ft-crest" id="ft-away-crest">FJD</div>
+            <div class="ft-crest" id="ft-away-crest"></div>
           </div>
         </div>
 
+        <div class="ft-quote" id="ft-quote">LIVE DESK: "Relentless passing triangles and curved finishing seal a memorable night win!"</div>
+
         <div class="ft-body-grid">
           <div class="ft-col">
-            <div class="ft-section-title">MATCH TELEMETRY</div>
+            <div class="ft-section-title">MATCH TELEMETRY &amp; EXPECTED GOALS</div>
             <div id="ft-stats" class="stat-bars"></div>
             <div class="ft-highlights">
               <div class="ft-metric-box">
                 <span class="ft-metric-label">TOP SHOT</span>
-                <span class="ft-metric-val" id="ft-top-speed">0 KM/H</span>
+                <span class="ft-metric-val" id="ft-top-speed">118 KM/H</span>
               </div>
               <div class="ft-metric-box">
-                <span class="ft-metric-label">MOTM</span>
+                <span class="ft-metric-label">MAN OF MATCH</span>
                 <span class="ft-metric-val" id="ft-motm">#9 M. VELA</span>
               </div>
               <div class="ft-metric-box">
                 <span class="ft-metric-label">AVG STAMINA</span>
-                <span class="ft-metric-val" id="ft-avg-stam">82%</span>
+                <span class="ft-metric-val" id="ft-avg-stam">68%</span>
               </div>
             </div>
           </div>
 
           <div class="ft-col">
-            <div class="ft-section-title">SHOT MAP &amp; GOALS</div>
-            <canvas id="shotmap-canvas" width="380" height="210" aria-label="Match shot map"></canvas>
+            <div class="ft-section-title">TWO-WAY SHOT MAP (SIZE = xG)</div>
+            <canvas id="shotmap-canvas" width="380" height="196" aria-label="Two-way match shot map"></canvas>
             <div class="shotmap-legend">
               <span><i class="dot-goal"></i> Goal</span>
               <span><i class="dot-save"></i> Saved</span>
@@ -239,6 +267,7 @@
 
         <div class="report-actions">
           <button type="button" id="btn-next-cup" class="cta-kickoff hidden">NEXT CUP ROUND</button>
+          <button type="button" id="btn-penalties" class="btn-secondary">PENALTIES</button>
           <button type="button" id="btn-rematch" class="cta-kickoff">PLAY AGAIN</button>
           <button type="button" id="btn-ft-title" class="btn-secondary">TEAM SELECT</button>
         </div>

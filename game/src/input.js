@@ -1,6 +1,7 @@
 // Unified keyboard and mouse controller with shot charging, perpendicular Magnus curl steering, and action edge buffers.
 
 import { PHYSICS, WORLD } from './config.js';
+import { unproject } from './projection.js';
 import { clamp, normalize2 } from './rng.js';
 
 export function createInputController(canvas, callbacks) {
@@ -31,13 +32,13 @@ export function createInputController(canvas, callbacks) {
 
   function screenToWorld(clientX, clientY, cameraTransform) {
     const rect = canvas.getBoundingClientRect();
-    const sx = ((clientX - rect.left) / Math.max(1, rect.width)) * WORLD.width;
-    const sy = ((clientY - rect.top) / Math.max(1, rect.height)) * WORLD.height;
-    if (!cameraTransform) return { x: sx, y: sy };
-    return {
-      x: (sx - WORLD.centerX) / cameraTransform.zoom + cameraTransform.cx,
-      y: (sy - WORLD.centerY) / cameraTransform.zoom + cameraTransform.cy,
-    };
+    let sx = ((clientX - rect.left) / Math.max(1, rect.width)) * WORLD.width;
+    let sy = ((clientY - rect.top) / Math.max(1, rect.height)) * WORLD.height;
+    if (cameraTransform) {
+      sx = (sx - WORLD.centerX) / cameraTransform.zoom + cameraTransform.cx;
+      sy = (sy - WORLD.centerY) / cameraTransform.zoom + cameraTransform.cy;
+    }
+    return unproject(sx, sy);
   }
 
   function updateAxes() {

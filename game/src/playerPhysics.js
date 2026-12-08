@@ -2,23 +2,25 @@
 
 import { FORMATIONS, PHYSICS, WORLD } from './config.js';
 import { clamp, normalize2 } from './rng.js';
+import { computeShotXg } from './xgModel.js';
 
 export function buildTeamRoster(teamKey, club, formationId, attackDir) {
-  const formation = FORMATIONS[formationId] ?? FORMATIONS.diamond;
+  const formation = FORMATIONS[formationId] ?? FORMATIONS.control;
   return club.roster.map((bio, idx) => {
-    const role = formation.roles[idx];
-    const anchor = formation.anchors[idx];
+    const role = formation.roles[idx] ?? 'CM';
+    const anchor = formation.anchors[idx] ?? { x: 0.4, y: 0.5 };
     const pos = anchorToWorld(anchor, attackDir);
     return {
       id: `${teamKey}_${idx}`,
       index: idx,
-      team: teamKey, // 'home' | 'away'
+      team: teamKey,
       isKeeper: idx === 0,
       role,
       num: bio.num,
       name: bio.name,
       skin: bio.skin,
       hair: bio.hair,
+      hairStyle: bio.style ?? 'short',
       club,
       x: pos.x,
       y: pos.y,
@@ -64,14 +66,13 @@ export function anchorToWorld(anchor, attackDir) {
 }
 
 export function placeKickoffLineup(players, formationHomeId, formationAwayId, homeAttackDir, kickoffTeam) {
-  const fHome = FORMATIONS[formationHomeId] ?? FORMATIONS.diamond;
-  const fAway = FORMATIONS[formationAwayId] ?? FORMATIONS.diamond;
+  const fHome = FORMATIONS[formationHomeId] ?? FORMATIONS.control;
+  const fAway = FORMATIONS[formationAwayId] ?? FORMATIONS.counter;
 
   for (const p of players) {
     const dir = p.team === 'home' ? homeAttackDir : -homeAttackDir;
     const form = p.team === 'home' ? fHome : fAway;
-    const raw = form.anchors[p.index];
-    // Compress everyone cleanly inside own half for kickoff authenticity
+    const raw = form.anchors[p.index] ?? { x: 0.35, y: 0.5 };
     const safeNx = Math.min(raw.x * 0.72, 0.43);
     const pos = anchorToWorld({ x: safeNx, y: raw.y }, dir);
     p.x = pos.x;
@@ -88,17 +89,18 @@ export function placeKickoffLineup(players, formationHomeId, formationAwayId, ho
     p.runForwardTimer = 0;
     p.touchCooldown = 0;
 
-    if (p.index === 5) {
+    // 7v7 striker is index 6; support midfielder index 5
+    if (p.index === 6) {
       if (p.team === kickoffTeam) {
         p.x = WORLD.centerX - dir * 20;
         p.y = WORLD.centerY;
       } else {
-        p.x = WORLD.centerX - dir * (WORLD.centerCircleR + 18);
+        p.x = WORLD.centerX - dir * (WORLD.centerCircleR + 20);
         p.y = WORLD.centerY;
       }
     } else if (p.index === 4 && p.team === kickoffTeam) {
       p.x = WORLD.centerX - dir * 56;
-      p.y = WORLD.centerY + 48;
+      p.y = WORLD.centerY + 46;
     }
   }
 }
@@ -162,7 +164,7 @@ export function kickLoftedThroughBall(player, ball, dirX, dirY, distHint, rng, m
   return { x: ball.x, y: ball.y, speed, angle };
 }
 
-export function kickPowerShot(player, ball, dirX, dirY, power01, curlInput, rng, match) {
+export function kickPowerShot(player, ball, dirX, dirY, power01, curlInput, rng, match, opponents = [], attackDir = 1, isPenalty = false) {
   const n = normalize2(dirX, dirY);
   const p = clamp(power01, 0.15, 1.0);
   const sweetSpot = p >= 0.65 && p <= 0.86;
@@ -175,17 +177,19 @@ export function kickPowerShot(player, ball, dirX, dirY, power01, curlInput, rng,
     staminaFactor *
     (sweetSpot ? 1.07 : 1.0);
 
-  // Over-charging above 0.90 adds vertical loft risk
-  const loftRatio = p > 0.88 ? p * 1.18 : p * 0.86;
+  const loftRatio = p > 0.88 ? p * 1.18 : p * 0.88;
   const liftZ = clamp(
     PHYSICS.shotLiftMin + (PHYSICS.shotLiftMax - PHYSICS.shotLiftMin) * loftRatio,
     PHYSICS.shotLiftMin,
     275,
   );
 
-  const errScale = (sweetSpot ? 0.015 : 0.045) + (1 - player.stamina / 100) * 0.06;
+  const errScale = isPenalty ? 0.01 : ((sweetSpot ? 0.015 : 0.045) + (1 - player.stamina / 100) * 0.06);
   const angle = Math.atan2(n.y, n.x) + (rng.next() - 0.5) * errScale;
   const spin = clamp(curlInput, -1, 1) * (5.2 + p * 5.4);
+  const curled = Math.abs(spin) > 2.4;
+  const keeper = opponents.find((o) => o.isKeeper) ?? null;
+  const xg = computeShotXg({ x: player.x, y: player.y, attackDir, opponents, keeper, power01: p, curled, isPenalty });
 
   ball.owner = null;
   ball.x = player.x + Math.cos(angle) * (PHYSICS.playerRadius + 8);
@@ -198,26 +202,28 @@ export function kickPowerShot(player, ball, dirX, dirY, power01, curlInput, rng,
   ball.lastTouchTeam = player.team;
   ball.lastTouchPlayer = player;
   ball.lastKickType = 'shot';
-  ball.lastShotCurled = Math.abs(spin) > 2.4;
+  ball.lastShotCurled = curled;
   ball.lastShotSpeedKmh = Math.round(speed * 0.145);
-  ball.lastShotOrigin = { x: player.x, y: player.y, team: player.team, player };
+  ball.lastShotXg = xg;
+  ball.lastShotOrigin = { x: player.x, y: player.y, team: player.team, player, xg };
   ball.shotActive = true;
   ball.pickupLock = 0.18;
   ball.shotTrajectory = [{ x: ball.x, y: ball.y, z: ball.z }];
   player.touchCooldown = 0.34;
   player.kickAnim = 0.38;
   player.facing = angle;
-  player.stamina = Math.max(0, player.stamina - (6 + p * 7));
+  player.stamina = Math.max(0, player.stamina - (isPenalty ? 0 : 7 + p * 8));
 
-  match.recordShot(player, player.x, player.y, ball.lastShotSpeedKmh);
+  if (!isPenalty) match.recordShot(player, player.x, player.y, ball.lastShotSpeedKmh, xg);
   return {
     x: ball.x,
     y: ball.y,
     speed,
     kmh: ball.lastShotSpeedKmh,
+    xg,
     power: p,
     sweetSpot,
-    curled: ball.lastShotCurled,
+    curled,
     angle,
   };
 }
